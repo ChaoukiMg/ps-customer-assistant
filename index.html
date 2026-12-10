@@ -87,14 +87,30 @@
         const userID =
           "psuser_" + Math.random().toString(36).slice(2, 12);
 
-        window.WebChat.renderWebChat(
-          {
-            directLine: directLine,
-            userID: userID,
-            locale: "it-IT"
-          },
-          document.getElementById("webchat")
-        );
+        const store = window.WebChat.createStore(
+  {},
+  ({ dispatch }) => next => action => {
+    if (
+      action.type === "DIRECT_LINE/INCOMING_ACTIVITY" &&
+      action.payload.activity.type === "message" &&
+      action.payload.activity.from.id === userID
+    ) {
+      return;
+    }
+
+    return next(action);
+  }
+);
+
+window.WebChat.renderWebChat(
+  {
+    directLine: directLine,
+    userID: userID,
+    locale: "it-IT",
+    store: store
+  },
+  document.getElementById("webchat")
+);
 
         statusElement.textContent = "";
 
