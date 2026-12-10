@@ -28,18 +28,9 @@
     }
 
     @media (max-width: 600px) {
-      body {
-        padding: 5px;
-      }
-
-      h2 {
-        font-size: 18px;
-        margin: 5px 0 10px;
-      }
-
-      #webchat {
-        height: 70dvh;
-      }
+      body { padding: 5px; }
+      h2 { font-size: 18px; margin: 5px 0 10px; }
+      #webchat { height: 70dvh; }
     }
   </style>
 </head>
@@ -58,7 +49,9 @@
       "https://ps-directline-token.chaouki-mgaieth.workers.dev/token";
 
     const params = new URLSearchParams(window.location.search);
-    const matricola = (params.get("matricola") || "").trim();
+
+    const matricola =
+      (params.get("matricola") || "").trim();
 
     const statusElement = document.getElementById("status");
 
@@ -78,7 +71,7 @@
         });
 
         if (!response.ok) {
-          throw new Error("Connessione non disponibile");
+          throw new Error("Errore HTTP " + response.status);
         }
 
         const data = await response.json();
@@ -92,4 +85,57 @@
         });
 
         const userID =
-          "psuser_"
+          "psuser_" + Math.random().toString(36).slice(2, 12);
+
+        window.WebChat.renderWebChat(
+          {
+            directLine: directLine,
+            userID: userID,
+            locale: "it-IT"
+          },
+          document.getElementById("webchat")
+        );
+
+        statusElement.textContent = "";
+
+        let messaggioInviato = false;
+
+        const subscription =
+          directLine.connectionStatus$.subscribe(function (status) {
+
+            if (status === 2 && !messaggioInviato) {
+              messaggioInviato = true;
+
+              if (matricola) {
+                directLine.postActivity({
+                  type: "message",
+                  from: { id: userID },
+                  text:
+                    "Avvio assistenza per la macchina con matricola " +
+                    matricola +
+                    ". Identifica la macchina tramite Salesforce e salutami confermando matricola e modello."
+                }).subscribe({
+                  error: function () {
+                    statusElement.textContent =
+                      "Impossibile inviare la matricola.";
+                  }
+                });
+              }
+
+              subscription.unsubscribe();
+            }
+          });
+
+      } catch (error) {
+        console.error("Errore PS Customer Assistant:", error);
+
+        statusElement.textContent =
+          "Assistenza temporaneamente non disponibile. Riprova più tardi.";
+      }
+    }
+
+    avviaAssistente();
+  </script>
+
+</body>
+</html>
