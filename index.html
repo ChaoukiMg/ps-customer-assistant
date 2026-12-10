@@ -143,8 +143,9 @@ async function avviaAssistente() {
     const data = await response.json();
 
     const directLine = window.WebChat.createDirectLine({
-      token: data.token
-    });
+ token: data.token,
+ domain: "https://europe.directline.botframework.com/v3/directline"
+});
 
     const userID =
       "psuser_" + Math.random().toString(36).slice(2, 12);
