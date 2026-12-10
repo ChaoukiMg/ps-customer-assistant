@@ -1,157 +1,227 @@
 <!DOCTYPE html>
 <html lang="it">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>PS Customer Assistant</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PS Customer Assistant</title>
 
-  <style>
-    body {
-      margin: 0;
-      padding: 10px;
-      font-family: Arial, sans-serif;
-    }
+<style>
+:root {
+  --blu: #1769ad;
+  --verde: #80c342;
+  --testo: #444;
+}
 
-    h2 {
-      font-size: 24px;
-      margin: 10px 0 20px;
-    }
+* { box-sizing: border-box; }
 
-    #webchat {
-      width: 100%;
-      height: 700px;
-    }
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  color: var(--testo);
+  background: white;
+}
 
-    #status {
-      margin: 10px 0;
-      color: #555;
-    }
+.topbar {
+  height: 35px;
+  background: var(--blu);
+  color: white;
+  padding: 9px 16px;
+  font-size: 13px;
+}
 
-    @media (max-width: 600px) {
-      body { padding: 5px; }
-      h2 { font-size: 18px; margin: 5px 0 10px; }
-      #webchat { height: 70dvh; }
-    }
-  </style>
+.header {
+  padding: 15px;
+  border-bottom: 4px solid var(--verde);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.logo {
+  color: var(--blu);
+  font-size: 25px;
+  font-weight: bold;
+}
+
+.title {
+  padding: 18px 15px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.icon {
+  background: var(--blu);
+  color: white;
+  border-radius: 50%;
+  width: 55px;
+  height: 55px;
+  display: grid;
+  place-items: center;
+  font-size: 28px;
+  border-bottom: 5px solid var(--verde);
+}
+
+h1 {
+  font-size: 22px;
+  margin: 0;
+}
+
+.subtitle {
+  color: #888;
+  margin-top: 5px;
+  font-size: 14px;
+}
+
+#status {
+  padding: 0 15px;
+  font-size: 13px;
+  color: #777;
+}
+
+#webchat {
+  width: 100%;
+  height: calc(100dvh - 180px);
+  min-height: 300px;
+}
+
+@media (max-width: 600px) {
+  .logo { font-size: 22px; }
+  h1 { font-size: 20px; }
+  #webchat {
+    height: calc(100dvh - 175px);
+  }
+}
+</style>
 </head>
 
 <body>
 
-  <h2>Platform Service - Assistenza Clienti</h2>
+<div class="topbar">socage.it</div>
 
-  <div id="status">Connessione all'assistenza...</div>
-  <div id="webchat" role="main"></div>
+<header class="header">
+  <div class="logo">MY SOCAGE</div>
+</header>
 
-  <script src="https://cdn.botframework.com/botframework-webchat/latest/webchat.js"></script>
+<section class="title">
+  <div class="icon">☏</div>
+  <div>
+    <h1>Assistenza clienti</h1>
+    <div class="subtitle">Platform Service</div>
+  </div>
+</section>
 
-  <script>
-    const TOKEN_ENDPOINT =
-      "https://ps-directline-token.chaouki-mgaieth.workers.dev/token";
+<div id="status">Connessione all'assistenza...</div>
+<div id="webchat"></div>
 
-    const params = new URLSearchParams(window.location.search);
+<script src="https://cdn.botframework.com/botframework-webchat/latest/webchat.js"></script>
 
-    const matricola =
-      (params.get("matricola") || "").trim();
+<script>
+const TOKEN_ENDPOINT =
+  "https://ps-directline-token.chaouki-mgaieth.workers.dev/token";
 
-    const statusElement = document.getElementById("status");
+const params = new URLSearchParams(window.location.search);
+const matricola = (params.get("matricola") || "").trim();
 
-    async function avviaAssistente() {
-      try {
-        if (!window.WebChat) {
-          throw new Error("Web Chat non disponibile");
-        }
+const statusElement = document.getElementById("status");
 
-        const response = await fetch(TOKEN_ENDPOINT, {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json"
-          },
-          body: "{}",
-          cache: "no-store"
-        });
+async function avviaAssistente() {
+  try {
+    const response = await fetch(TOKEN_ENDPOINT, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: "{}",
+      cache: "no-store"
+    });
 
-        if (!response.ok) {
-          throw new Error("Errore HTTP " + response.status);
-        }
-
-        const data = await response.json();
-
-        if (!data.token) {
-          throw new Error("Token non disponibile");
-        }
-
-        const directLine = window.WebChat.createDirectLine({
-          token: data.token
-        });
-
-        const userID =
-          "psuser_" + Math.random().toString(36).slice(2, 12);
-
-        const store = window.WebChat.createStore(
-  {},
-  ({ dispatch }) => next => action => {
-    if (
-      action.type === "DIRECT_LINE/INCOMING_ACTIVITY" &&
-      action.payload.activity.type === "message" &&
-      action.payload.activity.from.id === userID
-    ) {
-      return;
+    if (!response.ok) {
+      throw new Error("HTTP " + response.status);
     }
 
-    return next(action);
-  }
-);
+    const data = await response.json();
 
-window.WebChat.renderWebChat(
-  {
-    directLine: directLine,
-    userID: userID,
-    locale: "it-IT",
-    store: store
-  },
-  document.getElementById("webchat")
-);
+    const directLine = window.WebChat.createDirectLine({
+      token: data.token
+    });
 
-        statusElement.textContent = "";
+    const userID =
+      "psuser_" + Math.random().toString(36).slice(2, 12);
 
-        let messaggioInviato = false;
-
-        const subscription =
-          directLine.connectionStatus$.subscribe(function (status) {
-
-            if (status === 2 && !messaggioInviato) {
-              messaggioInviato = true;
-
-              if (matricola) {
-                directLine.postActivity({
-                  type: "message",
-                  from: { id: userID },
-                  text:
-                    "Avvio assistenza per la macchina con matricola " +
-                    matricola +
-                    ". Identifica la macchina tramite Salesforce e salutami confermando matricola e modello."
-                }).subscribe({
-                  error: function () {
-                    statusElement.textContent =
-                      "Impossibile inviare la matricola.";
-                  }
-                });
-              }
-
-              subscription.unsubscribe();
-            }
-          });
-
-      } catch (error) {
-        console.error("Errore PS Customer Assistant:", error);
-
-        statusElement.textContent =
-          "Assistenza temporaneamente non disponibile. Riprova più tardi.";
+    const store = window.WebChat.createStore(
+      {},
+      () => next => action => {
+        if (
+          action.type === "DIRECT_LINE/INCOMING_ACTIVITY" &&
+          action.payload.activity.type === "message" &&
+          action.payload.activity.from.id === userID
+        ) {
+          return;
+        }
+        return next(action);
       }
-    }
+    );
 
-    avviaAssistente();
-  </script>
+    window.WebChat.renderWebChat(
+      {
+        directLine,
+        userID,
+        locale: "it-IT",
+        store,
+        styleOptions: {
+          accent: "#1769ad",
+          bubbleBackground: "#f2f2f2",
+          bubbleBorderRadius: 12,
+          bubbleTextColor: "#333333",
+          bubbleFromUserBackground: "#e5f0fa",
+          bubbleFromUserTextColor: "#333333",
+          hideUploadButton: false,
+          sendBoxBackground: "#ffffff",
+          sendBoxTextColor: "#333333"
+        }
+      },
+      document.getElementById("webchat")
+    );
+
+    statusElement.textContent = "";
+
+    let inviato = false;
+
+    const subscription =
+      directLine.connectionStatus$.subscribe(status => {
+        if (status === 2 && !inviato) {
+          inviato = true;
+
+          if (matricola) {
+            directLine.postActivity({
+              type: "message",
+              from: { id: userID },
+              text:
+                "Avvio assistenza per la macchina con matricola " +
+                matricola +
+                ". Identifica la macchina tramite Salesforce e salutami confermando matricola e modello."
+            }).subscribe({
+              error: () => {
+                statusElement.textContent =
+                  "Impossibile inviare la matricola.";
+              }
+            });
+          }
+
+          subscription.unsubscribe();
+        }
+      });
+
+  } catch (error) {
+    console.error(error);
+    statusElement.textContent =
+      "Assistenza temporaneamente non disponibile. Riprova più tardi.";
+  }
+}
+
+avviaAssistente();
+</script>
 
 </body>
 </html>
